@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="build" content="2026-12-10.2">
+<meta name="theme-color" content="#080d20">
+<title>The Last Hero — Interactive Anime Film</title>
+<style>
+:root{color-scheme:dark;--cyan:#69e8ff;--gold:#ffd875;--panel:rgba(5,10,28,.86)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#050817;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#stage{position:relative;width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#18264b,#050817 72%)}
+#movie{width:min(100vw,177.78vh);height:min(100vh,56.25vw);position:relative;overflow:hidden;background:#080d20;box-shadow:0 0 55px #000;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 24%,transparent 72%,rgba(0,0,0,.5))}
+#topbar{position:absolute;z-index:5;left:3%;right:3%;top:3%;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:clamp(10px,1.2vw,15px);color:#d8eaff;text-shadow:0 2px 5px #000}
+#chapter{letter-spacing:.18em;text-transform:uppercase;opacity:.9}
+#buildTag{opacity:.65}
+#subtitles{position:absolute;z-index:6;left:8%;right:8%;bottom:12%;min-height:2.2em;text-align:center;font-size:clamp(14px,2.05vw,27px);font-weight:600;line-height:1.35;text-shadow:0 3px 5px #000,0 0 12px #000;letter-spacing:.01em}
+#speaker{display:block;color:var(--cyan);font-size:.62em;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.35em}
+#titleCard{position:absolute;z-index:8;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(135deg,rgba(4,9,28,.35),rgba(4,9,28,.72));padding:5%}
+#titleCard h1{font-family:Georgia,serif;font-size:clamp(34px,7vw,88px);letter-spacing:.12em;margin:0;color:#eafaff;text-shadow:0 0 18px #39c9ff,0 5px 15px #000}
+#titleCard p{font-size:clamp(11px,1.6vw,19px);letter-spacing:.35em;color:#b9eaff;margin:14px 0 28px}
+button{border:1px solid rgba(135,231,255,.75);background:linear-gradient(135deg,#174b78,#102341);color:white;padding:12px 22px;border-radius:999px;font-weight:700;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 18px rgba(57,201,255,.18);font-size:clamp(12px,1.3vw,16px)}
+button:hover{background:linear-gradient(135deg,#2377a9,#17365f);transform:translateY(-1px)}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+#startBtn{font-size:clamp(14px,1.8vw,20px);padding:14px 34px}
+#choicePanel{position:absolute;z-index:9;inset:0;display:none;place-content:center;text-align:center;padding:6%;background:rgba(3,7,20,.84);backdrop-filter:blur(8px)}
+#choicePanel h2{font-family:Georgia,serif;font-size:clamp(23px,4vw,46px);margin:0 0 12px}
+#choicePanel p{font-size:clamp(13px,1.5vw,18px);color:#d4e6fa;margin:0 auto 25px;max-width:650px;line-height:1.5}
+.choiceButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.choiceButtons button{min-width:min(240px,42vw);max-width:320px;white-space:normal;line-height:1.35;border-radius:14px;padding:16px}
+#endCard{position:absolute;z-index:10;inset:0;display:none;place-content:center;text-align:center;padding:6%;background:linear-gradient(180deg,rgba(4,8,25,.58),rgba(4,8,25,.92))}
+#endCard h2{font-family:Georgia,serif;font-size:clamp(28px,5vw,58px);margin:0 0 12px;color:#e9faff}
+#endCard p{max-width:650px;line-height:1.6;color:#d9eaff;font-size:clamp(13px,1.6vw,18px);margin:0 auto 24px}
+#endButtons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#controls{position:absolute;z-index:7;right:3%;bottom:3%;display:flex;gap:8px}
+.small{padding:8px 12px;font-size:clamp(10px,1vw,13px);background:rgba(5,13,32,.72)}
+#progress{position:absolute;z-index:7;left:3%;right:3%;bottom:0;height:3px;background:rgba(255,255,255,.15)}
+#progressFill{height:100%;width:0;background:linear-gradient(90deg,#4acfff,#c4f5ff);box-shadow:0 0 10px #4acfff}
+#notice{position:absolute;z-index:12;top:12%;left:50%;transform:translateX(-50%);background:#101d37;border:1px solid #41678c;border-radius:10px;padding:10px 14px;font-size:12px;display:none;max-width:90%;text-align:center}
+@media(max-aspect-ratio:4/5){#movie{width:100vw;height:56.25vw;min-height:56.25vw}#stage{align-content:center}#subtitles{bottom:11%}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <main id="movie" aria-label="The Last Hero interactive animated film">
+  <canvas id="art" width="1280" height="720" aria-label="Animated anime-style scenes"></canvas>
+  <div id="shade"></div>
+  <div id="topbar"><span id="chapter">A cinematic anime short film</span><span id="buildTag">BUILD 2026-12-10.2</span></div>
+  <div id="subtitles" aria-live="polite"></div>
+  <div id="titleCard">
+   <h1>THE LAST HERO</h1><p>TIME REMEMBERS EVERYTHING</p>
+   <button id="startBtn">▶ BEGIN FILM</button>
+   <div style="margin-top:16px;font-size:clamp(10px,1.1vw,13px);color:#b9cbe2">Best experienced with sound · Use headphones if available</div>
+  </div>
+  <section id="choicePanel" aria-live="polite">
+   <h2 id="choiceTitle">Your decision</h2><p id="choiceText"></p>
+   <div class="choiceButtons" id="choiceButtons"></div>
+  </section>
+  <section id="endCard">
+   <h2 id="endTitle">THE END</h2><p id="endText"></p>
+   <div id="endButtons"><button id="restartBtn">↻ RESTART FILM</button></div>
+   <div style="margin-top:24px;color:#9fb6d4;letter-spacing:.16em;font-size:11px">A FILM BY YOU · END CREDITS</div>
+  </section>
+  <div id="controls"><button class="small" id="soundBtn" aria-label="Toggle sound">♫ SOUND ON</button><button class="small" id="pauseBtn">Ⅱ PAUSE</button></div>
+  <div id="progress"><div id="progressFill"></div></div>
+  <div id="notice"></div>
+ </main>
+</div>
+<script>
+(() => {
+"use strict";
+const BUILD = document.querySelector('meta[name="build"]').content;
+const canvas = document.getElementById('art'), ctx = canvas.getContext('2d');
+const W=1280,H=720;
+const $ = id => document.getElementById(id);
+const chapter=$('chapter'), subtitles=$('subtitles'), titleCard=$('titleCard'), choicePanel=$('choicePanel'), endCard=$('endCard');
+let sceneIndex=0, sceneStart=0, sceneElapsed=0, playing=false, paused=false, waiting=false, soundOn=true;
+let raf=0,lastFrame=0, audioCtx=null, master=null, musicTimer=null, musicStep=0, speechToken=0;
+let choices={rescue:null,final:null}, ending=null, autoReloadUsed=false;
+const reducedMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scenes=[
+ {name:'THE CITY BEFORE',duration:25000,lines:[
+  [1000,'NARRATOR','Long ago, the city of Asteria lived beneath a sky full of light.','Long ago, the city of Asteria lived beneath a sky full of light.'],
+  [10500,'NARRATOR','People believed tomorrow was promised. They were wrong.','People believed tomorrow was promised. They were wrong.']
+ ]},
+ {name:'THE AWAKENING',duration:30000,lines:[
+  [1000,'HIRO','Another quiet night... I wish something would change.','静かな夜だな…何か変わればいいのに。'],
+  [10500,'HIRO','Wait. Why is everything glowing?','待って。どうして全部光ってるんだ？'],
+  [20500,'HIRO','時間が…止まった？','Time... stopped?']
+ ]},
+ {name:'THE FALLEN HERO',duration:30000,lines:[
+  [1000,'THE FALLEN HERO','So, the clock has chosen you.','ついに、時計がお前を選んだか。'],
+  [12500,'HIRO','Who are you?','お前は誰だ？'],
+  [20500,'THE FALLEN HERO','Someone who remembers the world before it broke.','世界が壊れる前を覚えている者だ。']
+ ]},
+ {name:'THE SECRET',duration:35000,lines:[
+  [1000,'NARRATOR','Inside the old observatory, Hiro found a portrait buried beneath the dust.','Inside the old observatory, Hiro found a portrait buried beneath the dust.'],
+  [11500,'HIRO','That symbol... it is on my family keepsake.','あの紋章…家の形見と同じだ。'],
+  [22500,'THE FALLEN HERO','I was once its guardian. I failed someone I loved.','かつて私は守護者だった。愛する人を守れなかった。']
+ ]},
+ {name:'THE FIRST CHOICE',duration:30000,choice:true},
+ {name:'THE FINAL BATTLE',duration:45000,lines:[
+  [1000,'NARRATOR','The sky split open. The city clock began counting backward.','The sky split open. The city clock began counting backward.'],
+  [10500,'THE FALLEN HERO','Give me your power. I can turn back the day everything was lost.','その力を渡せ。すべてを失った日をやり直せる。'],
+  [22500,'HIRO','You cannot heal yesterday by stealing tomorrow!','昨日を救うために、明日を奪わせない！'],
+  [34500,'HIRO','This time... I choose what happens next!','今度こそ…未来は僕が選ぶ！']
+ ]},
+ {name:'THE LAST DECISION',duration:15000,choice:true},
+ {name:'THE END',duration:20000,lines:[]}
+];
+const stars=Array.from({length:115},(_,i)=>({x:(i*97%1280),y:(i*53%420),r:.5+(i%4)*.35,a:.25+(i%7)*.1}));
+const particles=Array.from({length:75},(_,i)=>({x:(i*173%1280),y:(i*89%720),s:1+(i%4),p:i*.7}));
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+function mix(a,b,t){return a+(b-a)*t}
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function glow(x,y,r,color,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.shadowBlur=r;ctx.shadowColor=color;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,Math.max(1,r*.12),0,Math.PI*2);ctx.fill();ctx.restore()}
+function text(str,x,y,size,color='#fff',align='center',font='Georgia'){ctx.save();ctx.textAlign=align;ctx.font=`${size}px ${font}, serif`;ctx.fillStyle=color;ctx.shadowColor='#020510';ctx.shadowBlur=8;ctx.fillText(str,x,y);ctx.restore()}
+function gradient(y1,y2,c1,c2){let g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,c1);g.addColorStop(1,c2);return g}
+function drawSky(t,mode='city'){
+ let top=mode==='battle'?'#080b25':mode==='observatory'?'#11132f':'#1a2c57';
+ let bottom=mode==='city'?'#f09a79':mode==='battle'?'#43264d':mode==='observatory'?'#202c55':'#415b88';
+ ctx.fillStyle=gradient(0,H,top,bottom);ctx.fillRect(0,0,W,H);
+ stars.forEach((s,i)=>{let a=s.a*(.65+.35*Math.sin(t*.001+i));ctx.globalAlpha=a;ctx.fillStyle='#d8f2ff';ctx.fillRect(s.x,s.y,s.r,s.r)});ctx.globalAlpha=1;
+ let sunY=mode==='battle'?410:mode==='observatory'?330:390;
+ let sunX=mode==='battle'?900:mode==='observatory'?850:970;
+ let sun=ctx.createRadialGradient(sunX,sunY,10,sunX,sunY,250);sun.addColorStop(0,mode==='battle'?'rgba(255,110,145,.8)':'rgba(255,220,170,.85)');sun.addColorStop(1,'rgba(255,170,150,0)');
+ ctx.fillStyle=sun;ctx.fillRect(sunX-260,sunY-260,520,520);
+ ctx.fillStyle=mode==='battle'?'#171b39':'#28365b';
+ for(let i=0;i<18;i++){let x=i*86-25, h=100+(i*47%190);ctx.fillRect(x,480-h,58,h);ctx.fillStyle='rgba(255,221,167,.35)';for(let j=0;j<3;j++)ctx.fillRect(x+12+j*14,490-h,5,8);ctx.fillStyle=mode==='battle'?'#171b39':'#28365b'}
+ ctx.fillStyle='#111a34';ctx.fillRect(0,570,W,150);
+}
+function drawClock(t,x=1010,y=180,r=75){ctx.save();ctx.translate(x,y);ctx.strokeStyle='rgba(133,226,255,.72)';ctx.lineWidth=3;ctx.shadowBlur=16;ctx.shadowColor='#4fdcff';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(Math.cos(a)*(r-8),Math.sin(a)*(r-8));ctx.lineTo(Math.cos(a)*(r-17),Math.sin(a)*(r-17));ctx.stroke()}let a=t*.0005;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a*12)*r*.8,Math.sin(a*12)*r*.8);ctx.stroke();ctx.restore()}
+function drawHiro(x,y,scale,t,pose='stand'){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ let bob=pose==='run'?Math.sin(t*.018)*5:Math.sin(t*.002)*2;ctx.translate(0,bob);
+ // long coat
+ ctx.fillStyle='#090f20';ctx.beginPath();ctx.moveTo(-40,-105);ctx.lineTo(-65,5);ctx.lineTo(-76,95);ctx.lineTo(-23,80);ctx.lineTo(0,108);ctx.lineTo(24,80);ctx.lineTo(76,95);ctx.lineTo(62,4);ctx.lineTo(40,-105);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#1c4168';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-35,-80);ctx.lineTo(-48,70);ctx.moveTo(35,-80);ctx.lineTo(48,70);ctx.stroke();
+ // body and neck
+ ctx.fillStyle='#e9b99e';ctx.fillRect(-12,-126,24,30);
+ ctx.fillStyle='#10182a';ctx.beginPath();ctx.moveTo(-35,-105);ctx.lineTo(-25,-125);ctx.lineTo(25,-125);ctx.lineTo(36,-105);ctx.lineTo(0,-65);ctx.closePath();ctx.fill();
+ // face
+ ctx.fillStyle='#f2c5a8';ctx.beginPath();ctx.ellipse(0,-158,39,48,0,0,Math.PI*2);ctx.fill();
+ // ears
+ ctx.fillStyle='#e9b99e';ctx.beginPath();ctx.arc(-39,-157,9,0,Math.PI*2);ctx.arc(39,-157,9,0,Math.PI*2);ctx.fill();
+ // hair silhouette and spikes
+ ctx.fillStyle='#090d18';ctx.beginPath();ctx.moveTo(-39,-163);ctx.lineTo(-49,-195);ctx.lineTo(-23,-184);ctx.lineTo(-18,-218);ctx.lineTo(1,-188);ctx.lineTo(20,-216);ctx.lineTo(25,-184);ctx.lineTo(48,-196);ctx.lineTo(40,-158);ctx.lineTo(27,-146);ctx.lineTo(-29,-145);ctx.closePath();ctx.fill();
+ // eyes
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-15,-157,9,5,0,0,Math.PI*2);ctx.ellipse(15,-157,9,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#29cfff';ctx.beginPath();ctx.arc(-14,-157,4,0,Math.PI*2);ctx.arc(15,-157,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#071225';ctx.beginPath();ctx.arc(-14,-157,2,0,Math.PI*2);ctx.arc(15,-157,2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#11101a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-24,-168);ctx.lineTo(-8,-170);ctx.moveTo(8,-170);ctx.lineTo(25,-168);ctx.stroke();
+ // hair highlights
+ ctx.strokeStyle='#293d59';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-25,-189);ctx.lineTo(-15,-178);ctx.moveTo(4,-190);ctx.lineTo(12,-178);ctx.stroke();
+ // hands
+ ctx.fillStyle='#edbea1';ctx.beginPath();ctx.arc(-58,-20,11,0,Math.PI*2);ctx.arc(58,-20,11,0,Math.PI*2);ctx.fill();
+ // blue coat clasp
+ glow(0,-101,24,'#42dfff',.7);ctx.fillStyle='#9af3ff';ctx.beginPath();ctx.arc(0,-101,5,0,Math.PI*2);ctx.fill();
+ if(pose==='power'){for(let i=0;i<7;i++){let a=t*.003+i*Math.PI*2/7;let px=Math.cos(a)*(65+Math.sin(t*.004+i)*12),py=-100+Math.sin(a)*70;ctx.strokeStyle='rgba(87,225,255,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.sin(a)*14,py-18);ctx.stroke();glow(px,py,14,'#4ce5ff',.8)}}
+ ctx.restore();
+}
+function drawVillain(x,y,scale,t){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.fillStyle='#080914';ctx.beginPath();ctx.moveTo(-42,-115);ctx.lineTo(-78,105);ctx.lineTo(-25,80);ctx.lineTo(0,115);ctx.lineTo(27,80);ctx.lineTo(75,105);ctx.lineTo(42,-115);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#503b79';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-30,-95);ctx.lineTo(-49,70);ctx.moveTo(30,-95);ctx.lineTo(49,70);ctx.stroke();
+ ctx.fillStyle='#d9b8a9';ctx.fillRect(-12,-132,24,25);ctx.beginPath();ctx.ellipse(0,-163,39,48,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e8e8f0';ctx.beginPath();ctx.moveTo(-40,-167);ctx.lineTo(-54,-214);ctx.lineTo(-20,-190);ctx.lineTo(-5,-224);ctx.lineTo(11,-188);ctx.lineTo(42,-215);ctx.lineTo(44,-163);ctx.lineTo(27,-139);ctx.lineTo(-30,-140);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#aaa8c8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-26,-190);ctx.lineTo(-12,-174);ctx.moveTo(10,-194);ctx.lineTo(22,-175);ctx.stroke();
+ ctx.fillStyle='#ffd45e';ctx.shadowBlur=14;ctx.shadowColor='#ffc84e';ctx.beginPath();ctx.ellipse(-14,-161,8,3,0,0,Math.PI*2);ctx.ellipse(15,-161,8,3,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='#151328';ctx.beginPath();ctx.moveTo(-23,-146);ctx.lineTo(0,-135);ctx.lineTo(23,-146);ctx.fill();
+ for(let i=0;i<6;i++){let a=t*.001+i;glow(Math.cos(a)*75,Math.sin(a*1.3)*90-90,18,'#a65cff',.55)}
+ ctx.restore();
+}
+function drawObservatory(t){
+ drawSky(t,'observatory');
+ // ruins and floor
+ ctx.fillStyle='#121a36';ctx.fillRect(0,530,W,190);
+ for(let i=0;i<7;i++){let x=90+i*180;ctx.fillStyle='#202947';ctx.fillRect(x,150,26,400);ctx.fillStyle='#344363';ctx.fillRect(x-15,145,56,18);ctx.fillRect(x-10,525,46,15)}
+ drawClock(t,900,290,115);
+ ctx.strokeStyle='rgba(90,208,255,.28)';ctx.lineWidth=2;
+ for(let i=0;i<9;i++){ctx.beginPath();ctx.arc(900,290,135+i*17,0,Math.PI*2);ctx.stroke()}
+}
+function drawBattle(t){
+ drawSky(t,'battle');
+ ctx.fillStyle='#17162f';ctx.beginPath();ctx.moveTo(0,590);ctx.lineTo(240,520);ctx.lineTo(380,585);ctx.lineTo(620,520);ctx.lineTo(810,590);ctx.lineTo(1040,520);ctx.lineTo(1280,570);ctx.lineTo(1280,720);ctx.lineTo(0,720);ctx.fill();
+ drawClock(t,640,275,150);
+ // energy rings
+ for(let i=0;i<5;i++){ctx.strokeStyle=`rgba(78,210,255,${.35-i*.045})`;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(640,330,170+i*36,65+i*22,Math.sin(t*.001+i)*.2,0,Math.PI*2);ctx.stroke()}
+}
+function drawScene(index,t){
+ ctx.save();
+ let p=clamp(t/Math.max(1,scenes[index].duration),0,1);
+ let camZoom=1+(.035*Math.sin(p*Math.PI*2)+.025*p);
+ let pan=Math.sin(p*Math.PI*2)*20;
+ ctx.translate(W/2+pan, H/2);ctx.scale(camZoom,camZoom);ctx.translate(-W/2,-H/2);
+ if(index===0){
+  drawSky(t,'city');
+  // drifting clouds
+  for(let i=0;i<6;i++){let x=((i*245+t*.012)%1500)-100;ctx.fillStyle='rgba(255,210,195,.12)';ctx.beginPath();ctx.ellipse(x,180+i%3*55,130,24,0,0,Math.PI*2);ctx.fill()}
+  drawHiro(650,650,.92,t);
+  text('ASTERIA',640,120,22,'#d9f2ff');
+ } else if(index===1){
+  drawSky(t,'city');drawClock(t,970,200,95);
+  drawHiro(510,650,1.05,t,'power');
+  // suspended fragments
+  for(let i=0;i<18;i++){let a=i*.8+t*.0002;let x=510+Math.cos(a)* (90+i*4),y=430+Math.sin(a)* (70+i*3);glow(x,y,12,'#49dcff',.65);ctx.fillStyle='rgba(130,238,255,.65)';ctx.fillRect(x-3,y-3,6,6)}
+ } else if(index===2){
+  drawSky(t,'battle');drawHiro(390,650,.9,t);drawVillain(920,650,1.05,t);
+  ctx.strokeStyle='rgba(170,100,255,.4)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(790,250);ctx.lineTo(750,410);ctx.lineTo(810,480);ctx.stroke();
+ } else if(index===3){
+  drawObservatory(t);drawHiro(410,650,.85,t);drawVillain(1050,650,.8,t);
+  // floating memory fragments
+  for(let i=0;i<8;i++){let x=650+Math.sin(t*.001+i)*150,y=260+Math.cos(t*.0013+i)*110;rr(x-18,y-22,36,44,5,'rgba(91,205,255,.14)','rgba(133,230,255,.6)');glow(x,y,13,'#72e9ff',.6)}
+ } else if(index===4){
+  drawSky(t,'battle');drawHiro(510,650,1,t,'power');drawVillain(1010,650,.9,t);
+  text('THE CITY IS RUNNING OUT OF TIME',640,130,25,'#d9eaff');
+ } else if(index===5){
+  drawBattle(t);drawHiro(430,650,1.05,t,'power');drawVillain(900,650,1.05,t);
+  let flash=(Math.sin(t*.012)+1)/2;ctx.globalAlpha=.12*flash;ctx.fillStyle='#9befff';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  for(let i=0;i<20;i++){let x=(i*79+t*.15)%1280,y=(i*137+t*.07)%650;glow(x,y,10,'#69dfff',.5)}
+ } else if(index===6){
+  drawBattle(t);drawHiro(470,650,1,t,'power');drawVillain(860,650,1,t);
+  drawClock(t,640,270,145);
+ } else {
+  if(ending==='truth'){drawSky(t,'observatory');drawClock(t,640,290,145);drawHiro(640,650,1,t,'power');}
+  else {drawSky(t,'city');drawHiro(640,650,1,t);for(let i=0;i<30;i++)glow((i*89+t*.02)%1280,(i*41)%580,15,'#ffe3a0',.45)}
+ }
+ ctx.restore();
+ // atmospheric foreground particles
+ ctx.save();for(let i=0;i<particles.length;i++){let q=particles[i],x=(q.x+Math.sin(t*.0005+q.p)*22+1280)%1280,y=(q.y-t*.012*(1+q.s*.1)+720)%720;ctx.globalAlpha=.18+.18*Math.sin(t*.002+q.p);ctx.fillStyle=index===2||index===5?'#c4a5ff':'#b7f2ff';ctx.beginPath();ctx.arc(x,y,q.s,0,Math.PI*2);ctx.fill()}ctx.restore();
+}
+function showLine(line){
+ if(!line)return;
+ const [at,speaker,english,japanese]=line;
+ const useJapanese=(speaker==='HIRO' && /[^\u0000-\u007f]/.test(japanese) && (sceneIndex===1||sceneIndex===5));
+ const spoken=useJapanese?japanese:english;
+ const visible=useJapanese?`${english}<br><span style="color:#d7e8f8;font-size:.78em">${japanese}</span>`:english;
+ subtitles.innerHTML=`<span id="speaker">${speaker}</span>${visible}`;
+ speak(spoken,speaker);
+}
+function speak(text,speaker){
+ if(!soundOn||!('speechSynthesis'in window))return;
+ speechToken++;const token=speechToken;window.speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.rate=speaker==='THE FALLEN HERO'?.86:.96;u.pitch=speaker==='THE FALLEN HERO'?.78:speaker==='HIRO'?1.08:.95;u.volume=.78;
+ const voices=window.speechSynthesis.getVoices();
+ if(voices.length){let wanted=/[^\u0000-\u007f]/.test(text)?voices.find(v=>/ja/i.test(v.lang)):voices.find(v=>/^en/i.test(v.lang));if(wanted)u.voice=wanted}
+ u.onerror=()=>{};if(token===speechToken)window.speechSynthesis.speak(u);
+}
+function initAudio(){
+ if(!soundOn)return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(!master){master=audioCtx.createGain();master.gain.value=.12;master.connect(audioCtx.destination)}
+  if(!musicTimer){musicStep=0;musicTimer=setInterval(playMusicStep,700)}
+ }catch(e){audioCtx=null}
+}
+const notes=[220,261.63,329.63,392,329.63,293.66,246.94,293.66];
+function playTone(freq,duration=.55,type='sine',volume=.12,delay=0){
+ if(!audioCtx||!master||!soundOn)return;
+ const now=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,now);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.06);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+duration+.03);
+}
+function playMusicStep(){if(!playing||paused||waiting||!soundOn)return;let n=notes[musicStep%notes.length];playTone(n,1.05,'sine',.045);if(musicStep%4===0)playTone(n/2,1.3,'triangle',.035);musicStep++}
+function soundEffect(kind){
+ if(!audioCtx||!soundOn)return;
+ if(kind==='magic'){[440,660,880].forEach((n,i)=>playTone(n,.5,'sine',.09,i*.09))}
+ if(kind==='impact'){playTone(95,.35,'sawtooth',.12);playTone(180,.25,'triangle',.07,.05)}
+ if(kind==='choice'){playTone(520,.18,'sine',.08);playTone(780,.3,'sine',.07,.12)}
+}
+function updateBuildCheck(){
+ // Check only before playback or restart. No checks are made while the film is playing.
+ if(location.protocol!=='http:'&&location.protocol!=='https:')return;
+ const key='lastHeroReloadedBuild';
+ fetch(location.pathname+'?build_check='+encodeURIComponent(Date.now()),{cache:'no-store',headers:{'Cache-Control':'no-cache'}})
+ .then(r=>{if(!r.ok)throw new Error('Build check unavailable');return r.text()})
+ .then(source=>{
+  const match=source.match(/<meta\s+name=["']build["']\s+content=["']([^"']+)["']/i);
+  if(match&&match[1]&&match[1]!==BUILD&&!sessionStorage.getItem(key)){
+   sessionStorage.setItem(key,'1');
+   const url=new URL(location.href);url.searchParams.set('v',match[1]);location.replace(url.toString());
+  } else if(match&&match[1]===BUILD){sessionStorage.removeItem(key)}
+ }).catch(()=>{});
+}
+function updateProgress(){
+ const total=scenes.reduce((a,s)=>a+s.duration,0);
+ const elapsed=scenes.slice(0,sceneIndex).reduce((a,s)=>a+s.duration,0)+sceneElapsed;
+ $('progressFill').style.width=`${clamp(elapsed/total*100,0,100)}%`;
+}
+function startScene(index){
+ sceneIndex=index;sceneStart=performance.now();sceneElapsed=0;waiting=false;
+ chapter.textContent=scenes[index].name;subtitles.innerHTML='';
+ if(index===1)soundEffect('magic');if(index===2||index===5)soundEffect('impact');
+ const s=scenes[index];
+ if(s.choice){paused=true;waiting=true;showChoice(index);return}
+ if(s.ending){finishEnding();return}
+}
+function showChoice(index){
+ paused=true;waiting=true;window.speechSynthesis?.cancel();
+ choicePanel.style.display='grid';
+ if(index===4){
+  $('choiceTitle').textContent='THE FIRST DECISION';
+  $('choiceText').textContent='Asteria is in danger. Hiro sees people trapped beneath a collapsing skybridge, while the Fallen Hero disappears into the old clock tower. What should Hiro do?';
+  $('choiceButtons').innerHTML='';
+  addChoice('Save the people','rescue','save', 'Hiro saves the people first. The city remembers his courage.');
+  addChoice('Chase the Fallen Hero','rescue','chase', 'Hiro follows the villain and discovers a hidden clue.');
+ }else{
+  $('choiceTitle').textContent='THE FINAL DECISION';
+  $('choiceText').textContent='The clock is breaking. Hiro can use his power to restore the city, or uncover the truth behind the Fallen Hero. Which future should he choose?';
+  $('choiceButtons').innerHTML='';
+  addChoice('Restore the city','final','restore','Hiro gives the city a new beginning.');
+  addChoice('Reveal the hidden truth','final','truth','Hiro discovers what the clock has been hiding.');
+ }
+}
+function addChoice(label,key,value,description){
+ const b=document.createElement('button');b.textContent=label;b.addEventListener('click',()=>{
+  choices[key]=value;choicePanel.style.display='none';waiting=false;paused=false;soundEffect('choice');
+  if(key==='rescue'){
+   const line=value==='save'?'Hiro: I will not leave anyone behind!':'Hiro: The truth ends at that clock tower!';
+   subtitles.innerHTML=`<span id="speaker">HIRO</span>${line}`;speak(line,'HIRO');
+   sceneIndex=5;sceneStart=performance.now();sceneElapsed=0;chapter.textContent=scenes[5].name;
+  }else{
+   ending=value;sceneIndex=7;sceneStart=performance.now();sceneElapsed=0;chapter.textContent='THE END';
+   subtitles.innerHTML=value==='truth'
+    ? '<span id="speaker">NARRATOR</span>Somewhere beyond the clock, a forgotten memory begins to wake...'
+    : '<span id="speaker">NARRATOR</span>For the first time in years, tomorrow belongs to everyone.';
+   speak(value==='truth'?'Somewhere beyond the clock, a forgotten memory begins to wake.':'For the first time in years, tomorrow belongs to everyone.','NARRATOR');
+  }
+ });$('choiceButtons').appendChild(b);
+}
+function finishEnding(){
+ playing=false;paused=false;waiting=false;
+ if(ending==='truth'){
+  $('endTitle').textContent='ENDING: THE HIDDEN TRUTH';
+  $('endText').textContent='Hiro discovers the Fallen Hero was trying to protect someone trapped in the past. The clock stops—not because time is gone, but because Hiro finally understands its secret. Somewhere beyond the stars, another clock begins to tick.';
+ }else{
+  $('endTitle').textContent='ENDING: A NEW BEGINNING';
+  $('endText').textContent='Hiro restores Asteria and gives its people a tomorrow. The Fallen Hero vanishes into the fading light. As the sun rises, Hiro hears one final whisper: “This is not over.”';
+ }
+ subtitles.innerHTML='';endCard.style.display='grid';$('progressFill').style.width='100%';
+ if(soundOn){speak($('endText').textContent,'NARRATOR')}
+}
+function tick(now){
+ if(!playing){raf=0;return}
+ if(!paused&&!waiting){
+  sceneElapsed=now-sceneStart;
+  const s=scenes[sceneIndex];
+  // Trigger scene dialogue at its scheduled time.
+  if(s.lines){for(const line of s.lines){if(sceneElapsed>=line[0]&&sceneElapsed<line[0]+90&&s._last!==line[0]){s._last=line[0];showLine(line)}}}
+  drawScene(sceneIndex,sceneElapsed);updateProgress();
+  if(sceneElapsed>=s.duration){
+   s._last=null;
+   if(sceneIndex===4||sceneIndex===6){startScene(sceneIndex);return}
+   if(sceneIndex===5){startScene(6);return}
+   if(sceneIndex===7){finishEnding();return}
+   if(sceneIndex<4){startScene(sceneIndex+1);return}
+  }
+ }
+ raf=requestAnimationFrame(tick);
+}
+function beginFilm(isRestart=false){
+ updateBuildCheck();
+ endCard.style.display='none';choicePanel.style.display='none';titleCard.style.display='none';
+ scenes.forEach(s=>s._last=null);choices={rescue:null,final:null};ending=null;
+ sceneIndex=0;sceneElapsed=0;sceneStart=performance.now();playing=true;paused=false;waiting=false;
+ initAudio();subtitles.innerHTML='';lastFrame=0;
+ if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+}
+$('startBtn').addEventListener('click',()=>beginFilm());
+$('restartBtn').addEventListener('click',()=>beginFilm(true));
+$('pauseBtn').addEventListener('click',()=>{
+ if(!playing||waiting)return;
+ paused=!paused;$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';
+ if(!paused){sceneStart=performance.now()-sceneElapsed;raf=requestAnimationFrame(tick)}
+ else if(raf){cancelAnimationFrame(raf);raf=0}
+});
+$('soundBtn').addEventListener('click',()=>{
+ soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫ SOUND ON':'♫ SOUND OFF';
+ if(!soundOn){window.speechSynthesis?.cancel();if(master)master.gain.setTargetAtTime(0,audioCtx.currentTime,.08);if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+ else{initAudio();if(master)master.gain.setTargetAtTime(.12,audioCtx.currentTime,.08)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!paused){paused=true;$('pauseBtn').textContent='▶ RESUME';if(raf)cancelAnimationFrame(raf);raf=0}else if(!document.hidden&&playing&&paused&&!waiting){paused=false;sceneStart=performance.now()-sceneElapsed;$('pauseBtn').textContent='Ⅱ PAUSE';raf=requestAnimationFrame(tick)}});
+function initialDraw(){drawScene(0,0)}
+initialDraw();
+updateBuildCheck();
+})();
+</script>
+</body>
+</html>
